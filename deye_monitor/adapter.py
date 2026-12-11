@@ -74,9 +74,9 @@ class SG03LP1Adapter:
             return None
         if value is None:
             return None
-        # Normalize grid import and battery discharge as positive; unknown conventions stay unpublished.
+        # Preserve the legacy battery sign mapping used by existing configurations.
         sign = self.signs.get(field)
-        if sign == "export_positive" or sign == "charge_positive":
+        if sign == "export_positive" or sign == "discharge_positive":
             value = -value
         if sign == "unknown":
             return None
