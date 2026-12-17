@@ -76,7 +76,7 @@ class SG03LP1Adapter:
             return None
         # Preserve the legacy battery sign mapping used by existing configurations.
         sign = self.signs.get(field)
-        if sign == "export_positive" or sign == "discharge_positive":
+        if sign == "export_positive" or sign == "charge_positive":
             value = -value
         if sign == "unknown":
             return None
