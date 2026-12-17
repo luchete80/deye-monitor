@@ -55,6 +55,65 @@ Abrir `http://127.0.0.1:5000`. El modo `simulated` reproduce el fixture elegido 
 
 Para pruebas: `pytest`.
 
+## Acceso al dashboard desde la LAN después de reiniciar
+
+Conservá `DEYE_HOST=127.0.0.1` y `DEYE_PORT=5000` en el `.env` de la
+Raspberry. Si Mosquitto corre en la Pi, conservá también
+`DEYE_MQTT_HOST=localhost`. Seguí arrancando el monitor con el método que ya
+usás. El reenvío de abajo inicia con systemd y pasa las solicitudes de la IP
+Wi-Fi al dashboard local.
+
+Reservá la IP de la Raspberry en el DHCP del router para mantener la misma
+dirección después de reiniciar. En el bloque siguiente se usa
+`192.168.1.46`. Reemplazala si tu Raspberry tiene otra IP.
+
+Ejecutá este bloque **una sola vez en la terminal de la Raspberry**:
+
+```sh
+sudo sh <<'EOF'
+set -eu
+proxy=/usr/lib/systemd/systemd-socket-proxyd
+test -x "$proxy" || proxy=/lib/systemd/systemd-socket-proxyd
+test -x "$proxy"
+
+cat > /etc/systemd/system/deye-lan-forward.socket <<'UNIT'
+[Unit]
+Description=Deye Monitor LAN listener
+
+[Socket]
+ListenStream=192.168.1.46:5000
+FreeBind=yes
+
+[Install]
+WantedBy=sockets.target
+UNIT
+
+cat > /etc/systemd/system/deye-lan-forward.service <<UNIT
+[Unit]
+Description=Forward LAN requests to Deye Monitor
+
+[Service]
+ExecStart=$proxy 127.0.0.1:5000
+UNIT
+
+systemctl daemon-reload
+if systemctl is-active --quiet deye-monitor-lan.socket; then
+    systemctl stop deye-monitor-lan.socket deye-monitor-lan.service
+fi
+systemctl enable deye-lan-forward.socket
+systemctl restart deye-lan-forward.socket
+systemctl is-enabled deye-lan-forward.socket
+systemctl is-active deye-lan-forward.socket
+EOF
+```
+
+La salida debe incluir `enabled` y `active`. Desde un celular o una
+computadora conectados a la misma LAN, abrí `http://192.168.1.46:5000`.
+Para verificar el reenvío y la telemetría, abrí
+`http://192.168.1.46:5000/health`. Con lecturas actualizadas debería devolver
+`"broker":"connected"` y `"stale":false`. Los equipos que alcancen el puerto
+también podrán usar los controles del dashboard.
+
 ## Ejecución persistente en Raspberry Pi
 
 `deye-monitor.service.example` muestra cómo ejecutar el monitor como servicio

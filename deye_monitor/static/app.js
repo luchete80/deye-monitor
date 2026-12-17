@@ -101,7 +101,10 @@ function renderFlow(snapshot){
   const deadband=snapshot.flow?.deadband_w??30;
   const simulated=snapshot.flow?.simulated===true;
   const connectivity=snapshot.connectivity||{};
-  const source=path=>lookup(snapshot,path);
+  const source=path=>{
+    const value=lookup(snapshot,path);
+    return path==='battery.power_w'&&known(value)?-value:value;
+  };
   const fresh=path=>lookup(snapshot,`field_freshness.${path}`)===true;
   const flows=[
     ['pv','solar.total_power_w','Sol → Inversor'],
